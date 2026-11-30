@@ -102,3 +102,14 @@
     error);
   - conditions on host facts, e.g. `/etc/os-release`'s `ID`, or whether a path
     exists.
+- **Composable grants.** A grant can't build on another: `[grant.<name>]` may
+  not set `grants`, so nesting is rejected. The fixtures' `cxx` and `clang`
+  grants are one `run` line each and work only because a policy granting them
+  also grants `cc`, whose `read` covers the compiler's libraries, the system
+  headers and clang's resource dir. That dependency lives in a comment, which
+  is how both came to be under-specified. Either every grant stands alone, and
+  `cc`-like entries get repeated, or a grant declares what it extends, e.g.
+  `inherits = ["cc"]` as Cargo's profiles do. Inheriting raises the questions
+  profiles answer too: whether a chain may be longer than one link, how a
+  field an inherited grant sets is merged with the inheriting one's, and
+  whether a request for the child implies the parent's privileges (it would).

@@ -4,7 +4,10 @@
 # and probes `c++` even for C projects.
 [grant.cmake]
 run = ["cmake", "make", "sh", "ranlib", "c++"]
-read = ["/usr/share/cmake*"]
+# CMake's own modules, which it reads to detect the system and find make.
+# Distro packages put them under /usr; a hand-installed CMake, as the CI
+# runner has, puts them under /usr/local. Missing paths are skipped.
+read = ["/usr/share/cmake*", "/usr/local/share/cmake*"]
 env = ["CMAKE", "CMAKE_*", "HOST_CMAKE*", "TARGET_CMAKE*", "PROFILE", "NUM_JOBS", "CARGO_MAKEFLAGS", "MAKEFLAGS"]
 
 # Compiling C++ through the cc crate, on top of the `cc` grant, which already

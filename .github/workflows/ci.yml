@@ -11,14 +11,61 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_TERM_COLOR: always
+  # libsamplerate's vendored CMakeLists is incompatible with CMAKE 4+.
+  # Unless we set this explicitly.
+  CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+
 jobs:
   test:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-26.04
-    env:
-      CARGO_TERM_COLOR: always
-      # libsamplerate's vendored CMakeLists is incompatible with CMAKE 4+.
-      # Unless we set this explicitly.
-      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each fixture in `crabshell/tests/workspaces.rs` builds a real
+        # workspace seven times over, which takes far too long to share a
+        # runner with the others, so every one of them gets a job of its own.
+        # The first entry runs all the other tests, and skips exactly the
+        # fixtures the later entries select: the two lists have to stay in
+        # step, so that every test runs in exactly one job. `network_fetch`
+        # is a prefix of `network_fetch_denied_switch`, and the filters are
+        # substring matches, so that pair shares a job; it also shares the
+        # fixture, which each job fetches and builds from scratch anyway.
+        include:
+          - name: tests
+            filter: >-
+              --skip cfg_only
+              --skip codegen
+              --skip rustc_probe
+              --skip system_lib
+              --skip cc_toolchain
+              --skip vcs_metadata
+              --skip lang_runtime
+              --skip protoc
+              --skip bindgen
+              --skip network_fetch
+          - name: "fixture: cfg_only"
+            filter: cfg_only
+          - name: "fixture: codegen"
+            filter: codegen
+          - name: "fixture: rustc_probe"
+            filter: rustc_probe
+          - name: "fixture: system_lib"
+            filter: system_lib
+          - name: "fixture: cc_toolchain"
+            filter: cc_toolchain
+          - name: "fixture: vcs_metadata"
+            filter: vcs_metadata
+          - name: "fixture: lang_runtime"
+            filter: lang_runtime
+          - name: "fixture: protoc"
+            filter: protoc
+          - name: "fixture: bindgen"
+            filter: bindgen
+          - name: "fixture: network_fetch"
+            filter: network_fetch
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,4 +78,9 @@ jobs:
             clang libclang-dev libacl1-dev libselinux1-dev libasound2-dev
       - name: Install Rust
         run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: cargo test --locked --workspace --all-features
+      # The whole workspace builds in every job: the fixture tests run the
+      # `jail` helper from the `probe` package next to the `crabshell` binary.
+      # `FILTER` holds several arguments, so it is deliberately unquoted.
+      - env:
+          FILTER: ${{ matrix.filter }}
+        run: cargo test --locked --workspace --all-features -- $FILTER

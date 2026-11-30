@@ -1,4 +1,9 @@
 #:schema ../../schema/sandbox.schema.json
+# LLVM's library directory, from LIBCLANG_PATH: clang's resource dir sits
+# under it. When unset, the entries using it are dropped.
+[variables]
+clang_dir = { env = "LIBCLANG_PATH" }
+
 # Configuring and building with CMake, which crabshell has no built-in grant
 # for. The cmake crate drives it with `make` and the `cc` grant's compilers,
 # and probes `c++` even for C projects.
@@ -16,10 +21,16 @@ env = ["CMAKE", "CMAKE_*", "HOST_CMAKE*", "TARGET_CMAKE*", "PROFILE", "NUM_JOBS"
 run = ["c++"]
 
 # Compiling with clang, which some crates name instead of the default
-# compiler, on top of the `cc` grant: that already reads the system library
-# dirs, where LLVM also keeps clang's resource dir, and the system headers.
+# compiler, on top of the `cc` grant for the system headers and libraries.
+# clang's own headers live in its resource dir, which it finds next to
+# itself: `/usr/lib64/clang/<version>` on Fedora-like distributions, which
+# the `cc` grant happens to cover, but `/usr/lib/llvm-<version>/lib/clang`
+# on Debian-like ones, which it doesn't. Name it instead of relying on that,
+# through the same `LIBCLANG_PATH` the `bindgen` fixture uses.
 [grant.clang]
 run = ["clang"]
+read = [":clang_dir/clang"]
+env = ["LIBCLANG_PATH"]
 
 # Running configure scripts and make, on top of the `cc` grant. Configure
 # scripts and the makefiles they write run a shell and many coreutils.

@@ -1,13 +1,14 @@
 #:schema ../schema/sandbox.schema.json
-# Built-in named grants.
+# Built-in named grants (read by `grants.rs`).
 #
 # User or project config overrides a grant per field with `[grant.<name>]`:
 # an array replaces that field, `{ inherit = true, value = [...] }` extends it.
 #
 # A grant holds what a *tool* needs; what the crate's own code reads (TARGET,
 # its own knobs) the crate requests itself. Library paths list both
-# Fedora-style (/lib64) and Debian-style (/lib/x86_64-linux-gnu) locations;
-# missing ones are skipped.
+# Fedora-style (/lib64) and Debian-style (/lib/x86_64-linux-gnu) locations
+# for unblocking prototype, but should be discoverable instead;
+# missing paths are skipped.
 
 # Running `$RUSTC`, as compile probes and version checks do.
 [grant.rustc]
@@ -36,6 +37,14 @@ read = [
 env = [
     # Cargo's inputs the cc crate reads on the crate's behalf.
     "TARGET", "HOST", "OPT_LEVEL", "DEBUG", "PROFILE", "NUM_JOBS",
+    # Cargo's jobserver, which cc-rs takes a token from per source file.
+    # Without it, cc-rs falls back to a budget of its own sized by NUM_JOBS,
+    # so every crate compiling C believes it owns the whole machine. Cargo
+    # passes its own jobserver as inherited descriptors, which need nothing
+    # granted, but a jobserver it inherited from GNU make 4.4 or newer is a
+    # named pipe the script has to open, and that path isn't granted: cc-rs
+    # then falls back silently, as it does without this variable.
+    "CARGO_MAKEFLAGS",
     "CARGO_ENCODED_RUSTFLAGS", "CARGO_CFG_TARGET_*", "CARGO_CFG_SANITIZE",
     "CARGO_TRIM_PATHS_*", "RUSTC_LINKER", "RUSTC_WRAPPER",
     # The compiler's own configuration.

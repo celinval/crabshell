@@ -113,3 +113,37 @@
   profiles answer too: whether a chain may be longer than one link, how a
   field an inherited grant sets is merged with the inheriting one's, and
   whether a request for the child implies the parent's privileges (it would).
+- **Disambiguating grant names.** A grant name resolves from one map for the
+  whole build, so a name means the same thing to every package, and a crate's
+  `requests = ["python"]` is a bet that the consumer's `python` is the one it
+  meant. Nothing detects a mismatch either way: a request for a name the
+  consumer defines differently, or not at all, narrows to nothing in silence.
+  Two crates that mean different things by one name leave a consumer with no
+  good move — define the union and over-grant everyone, or pick one and let
+  the other crate quietly lose its access. Cargo's answer for the same problem
+  in dependencies is renaming (`package = "..."`), which would let a consumer
+  map a crate's requested name onto the grant it actually means, per package.
+  The rename belongs on the granting side, where `grants = [...]` already
+  decides per package what that package gets:
+
+  ```toml
+  [package.rb-sys]
+  grants = [{ name = "ruby3", as = "ruby" }]
+  ```
+
+  Beside the definition instead (`[grant.ruby3] aliases = ["ruby"]`) it would
+  be global, and so couldn't tell two crates apart, which is the case that
+  motivates it. What renaming doesn't answer: a request for a name nobody
+  defines still narrows away in silence, where it should say so.
+- **Forcing a resource the crate didn't declare.** A request only narrows, so
+  a consumer cannot add to what a crate asked for, which is what makes
+  declarations safe. But a consumer sometimes knows better: with
+  `RUSTC_WRAPPER=sccache`, a crate that compiles C through the cc crate needs
+  that variable even though its declaration never mentions it, because cc-rs
+  reads it on the crate's behalf. The same shape covers a new cc-rs knob, or
+  one a crate simply forgot. Today the consumer's only recourse is to stop
+  injecting declarations at all. Open: an explicit "grant this even if
+  unrequested" field (narrow and auditable, and an opening for widening by
+  habit), or declarations being advisory for named grants, with the grant
+  carrying what its tool reads — which is what the `cc` grant already tries to
+  do, and why `CARGO_MAKEFLAGS` belongs in it.

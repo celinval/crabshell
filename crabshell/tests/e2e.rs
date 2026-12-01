@@ -403,6 +403,23 @@ fn network_is_denied_unless_granted() {
     assert!(build.check("online", Origin::External, &[], &["udp", "127.0.0.1:0"]));
 }
 
+/// Exec can't raise privileges, whatever the policy grants.
+///
+/// A setuid binary, or one carrying file capabilities, gains nothing once
+/// `no_new_privs` is set, which matters on a host whose sudo rules or file
+/// capabilities would otherwise let a build script climb out. The flag is
+/// what the kernel honors; testing a setuid exec itself would need a
+/// root-owned setuid binary to create.
+#[cfg(target_os = "linux")]
+#[test]
+fn exec_cannot_raise_privileges() {
+    for table in ["[external]\n", "[external]\nnetwork = true\n"] {
+        let build = Build::new(table);
+
+        assert!(build.check("dep", Origin::External, &[], &["no-new-privs", "_"]));
+    }
+}
+
 /// Paths to a socket that bypass a `socket`-only filter are denied too.
 #[cfg(target_os = "linux")]
 #[test]

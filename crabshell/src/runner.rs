@@ -11,6 +11,8 @@
 //!   both is listed in both.
 //! - **Network**, unless granted, through a seccomp filter denying IP
 //!   sockets, with Landlock's TCP rules as a second layer.
+//! - **Privilege escalation** through `no_new_privs`, so a setuid binary or
+//!   one with file capabilities gains nothing when the script execs it.
 //!
 //! Other platforms only get environment scrubbing.
 
@@ -173,6 +175,8 @@ fn confine(grants: &Grants, network: bool) -> io::Result<()> {
         path_beneath_rules,
     };
 
+    deny_privilege_escalation()?;
+
     let abi = ABI::V6;
     let mut ruleset = Ruleset::default()
         .handle_access(AccessFs::from_all(abi))
@@ -198,8 +202,29 @@ fn confine(grants: &Grants, network: bool) -> io::Result<()> {
     if status.ruleset == RulesetStatus::NotEnforced {
         return Err(io::Error::other("Landlock is not supported by this kernel"));
     }
+    if !status.no_new_privs {
+        return Err(io::Error::other("no_new_privs was cleared"));
+    }
     if !network {
         deny_network()?;
+    }
+    Ok(())
+}
+
+/// Keep a setuid binary, or one with file capabilities, from gaining anything.
+///
+/// `no_new_privs` is what makes exec unable to raise privileges, so a build
+/// script can't climb out through `sudo` or a capability-carrying binary, on
+/// a host whose sudo rules or file capabilities would otherwise allow it. Both
+/// `landlock` and `seccompiler` need it too and set it themselves, so this is
+/// also a guarantee rather than a side effect of confining anything else: it
+/// holds even where a later step is skipped.
+#[cfg(target_os = "linux")]
+fn deny_privilege_escalation() -> io::Result<()> {
+    // SAFETY: `prctl` with this command reads no memory and only affects the
+    // calling process.
+    if unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) } != 0 {
+        return Err(io::Error::last_os_error());
     }
     Ok(())
 }

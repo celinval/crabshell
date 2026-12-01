@@ -22,6 +22,8 @@
 //! - `no-connect <ADDR>`  — a TCP connection to `ADDR` fails.
 //! - `udp <ADDR>`         — a UDP socket bound to `ADDR` can be created.
 //! - `no-udp <ADDR>`      — a UDP socket bound to `ADDR` can't be created.
+//! - `no-new-privs _`    — `no_new_privs` is set, so exec can't raise
+//!   privileges (Linux).
 //! - `no-io-uring _`      — `io_uring_setup` is denied (Linux).
 //! - `no-x32-socket _`    — an x32-ABI `socket` syscall is denied (x86-64 Linux).
 
@@ -56,6 +58,7 @@ fn main() -> ExitCode {
         "no-connect" => TcpStream::connect(&arg).is_err(),
         "udp" => UdpSocket::bind(&arg).is_ok(),
         "no-udp" => UdpSocket::bind(&arg).is_err(),
+        "no-new-privs" => no_new_privs(),
         "no-io-uring" => syscall_fails(Syscall::IoUringSetup),
         "no-x32-socket" => syscall_fails(Syscall::X32Socket),
         _ => {
@@ -89,6 +92,17 @@ fn read_back(dir: &Path) -> Option<bool> {
 }
 
 /// A raw syscall a sandbox should deny.
+/// Whether `no_new_privs` is set, from `prctl`. Off Linux there's nothing to
+/// set, so it counts as unset.
+fn no_new_privs() -> bool {
+    #[cfg(target_os = "linux")]
+    // SAFETY: `prctl` with this command reads no memory and only reports the
+    // calling process's flag.
+    return unsafe { libc::prctl(libc::PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) } == 1;
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
 enum Syscall {
     IoUringSetup,
     X32Socket,

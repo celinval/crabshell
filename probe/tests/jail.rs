@@ -63,6 +63,11 @@ fn network_is_denied_unless_granted() {
 }
 
 #[test]
+fn exec_cannot_raise_privileges() {
+    assert!(jailed(&[], &["no-new-privs", "_"]));
+}
+
+#[test]
 fn rejects_bad_arguments() {
     // Capture jail's diagnostics rather than letting them reach the test's
     // own stderr, where they read as failures.

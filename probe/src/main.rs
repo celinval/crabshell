@@ -24,6 +24,9 @@
 //! - `no-udp <ADDR>`      — a UDP socket bound to `ADDR` can't be created.
 //! - `no-new-privs _`    — `no_new_privs` is set, so exec can't raise
 //!   privileges (Linux).
+//! - `no-userns _`        — a new user namespace is denied (Linux).
+//! - `no-ptrace _`        — `ptrace` is denied (Linux).
+//! - `can-thread _`       — a thread can still be created (Linux).
 //! - `no-io-uring _`      — `io_uring_setup` is denied (Linux).
 //! - `no-x32-socket _`    — an x32-ABI `socket` syscall is denied (x86-64 Linux).
 
@@ -59,6 +62,9 @@ fn main() -> ExitCode {
         "udp" => UdpSocket::bind(&arg).is_ok(),
         "no-udp" => UdpSocket::bind(&arg).is_err(),
         "no-new-privs" => no_new_privs(),
+        "no-userns" => syscall_fails(Syscall::UnshareNewUser),
+        "no-ptrace" => syscall_fails(Syscall::Ptrace),
+        "can-thread" => std::thread::spawn(|| 1 + 1).join().is_ok(),
         "no-io-uring" => syscall_fails(Syscall::IoUringSetup),
         "no-x32-socket" => syscall_fails(Syscall::X32Socket),
         _ => {
@@ -104,6 +110,8 @@ fn no_new_privs() -> bool {
 }
 
 enum Syscall {
+    UnshareNewUser,
+    Ptrace,
     IoUringSetup,
     X32Socket,
 }
@@ -113,9 +121,21 @@ enum Syscall {
 fn syscall_fails(syscall: Syscall) -> bool {
     #[cfg(target_os = "linux")]
     {
+        // Whether a non-negative result is a descriptor to close, rather
+        // than plain success: `unshare` and `ptrace` return 0, and closing
+        // that would close stdin.
+        let returns_fd = matches!(syscall, Syscall::IoUringSetup | Syscall::X32Socket);
         let rc = match syscall {
             // SAFETY: a null params pointer makes the kernel fail with EFAULT
             // unless something rejects the syscall first; nothing is set up.
+            // SAFETY: `unshare` takes no pointers. Success would leave this
+            // process in a new user namespace, which it then exits anyway.
+            Syscall::UnshareNewUser => unsafe { libc::unshare(libc::CLONE_NEWUSER) as i64 },
+            // SAFETY: `PTRACE_ATTACH` takes no pointers; targeting this
+            // process fails even unconfined, so a denial is what differs.
+            Syscall::Ptrace => unsafe {
+                libc::ptrace(libc::PTRACE_ATTACH, libc::getpid(), 0, 0) as i64
+            },
             Syscall::IoUringSetup => unsafe {
                 libc::syscall(
                     libc::SYS_io_uring_setup,
@@ -137,8 +157,10 @@ fn syscall_fails(syscall: Syscall) -> bool {
             Syscall::X32Socket => return true,
         };
         if rc >= 0 {
-            // SAFETY: closing the fd the syscall just returned.
-            unsafe { libc::close(rc as libc::c_int) };
+            if returns_fd {
+                // SAFETY: closing the fd the syscall just returned.
+                unsafe { libc::close(rc as libc::c_int) };
+            }
             return false;
         }
         // A sandbox denies with EACCES. Unconfined, io_uring with a null

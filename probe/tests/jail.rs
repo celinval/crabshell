@@ -68,6 +68,13 @@ fn exec_cannot_raise_privileges() {
 }
 
 #[test]
+fn the_sandbox_cannot_be_undone() {
+    assert!(jailed(&[], &["no-userns", "_"]));
+    assert!(jailed(&[], &["no-ptrace", "_"]));
+    assert!(jailed(&[], &["can-thread", "_"]));
+}
+
+#[test]
 fn rejects_bad_arguments() {
     // Capture jail's diagnostics rather than letting them reach the test's
     // own stderr, where they read as failures.

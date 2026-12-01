@@ -420,6 +420,22 @@ fn exec_cannot_raise_privileges() {
     }
 }
 
+/// The sandbox can't be undone from inside, whatever the policy grants.
+///
+/// A new user namespace would make the script uid 0 with every capability,
+/// and `ptrace` would let it run code in a concurrent build script holding a
+/// wider policy. Threads still work, since denying `clone3` outright would
+/// break them if the fallback to `clone` were filtered too.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_sandbox_cannot_be_undone() {
+    let build = Build::new("[external]\nnetwork = true\n");
+
+    assert!(build.check("dep", Origin::External, &[], &["no-userns", "_"]));
+    assert!(build.check("dep", Origin::External, &[], &["no-ptrace", "_"]));
+    assert!(build.check("dep", Origin::External, &[], &["can-thread", "_"]));
+}
+
 /// Paths to a socket that bypass a `socket`-only filter are denied too.
 #[cfg(target_os = "linux")]
 #[test]

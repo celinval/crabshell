@@ -12,7 +12,9 @@
 //! - **Network**, unless granted, through a seccomp filter denying IP
 //!   sockets, with Landlock's TCP rules as a second layer.
 //! - **Privilege escalation** through `no_new_privs`, so a setuid binary or
-//!   one with file capabilities gains nothing when the script execs it.
+//!   one with file capabilities gains nothing when the script execs it, and a
+//!   seccomp filter denying new user namespaces and the calls that reach into
+//!   another process.
 //!
 //! Other platforms only get environment scrubbing.
 
@@ -205,6 +207,7 @@ fn confine(grants: &Grants, network: bool) -> io::Result<()> {
     if !status.no_new_privs {
         return Err(io::Error::other("no_new_privs was cleared"));
     }
+    deny_escalation()?;
     if !network {
         deny_network()?;
     }
@@ -226,6 +229,75 @@ fn deny_privilege_escalation() -> io::Result<()> {
     if unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) } != 0 {
         return Err(io::Error::last_os_error());
     }
+    Ok(())
+}
+
+/// Deny the syscalls that would undo the sandbox, with seccomp.
+///
+/// Two groups, neither of which a build script has reason to use:
+///
+/// - **A new user namespace**, where the script is uid 0 with every
+///   capability. Landlock's rules survive it, so no new path becomes
+///   reachable, but mounts and capability checks inside it do not. `clone3`
+///   passes its flags in memory, which seccomp can't read, so it's denied
+///   whole with `ENOSYS`, the error glibc retries `clone` on.
+/// - **Reaching into another process**: `ptrace`, `process_vm_readv` and
+///   `process_vm_writev` run code or read memory in a process of the same
+///   user, and `pidfd_getfd` steals an open descriptor, which Landlock
+///   doesn't govern. A concurrent build script with a wider policy is the
+///   target, so this is a policy bypass rather than an escalation.
+#[cfg(target_os = "linux")]
+fn deny_escalation() -> io::Result<()> {
+    use std::collections::BTreeMap;
+
+    use seccompiler::{
+        BpfProgram, SeccompAction, SeccompCmpArgLen, SeccompCmpOp, SeccompCondition, SeccompFilter,
+        SeccompRule,
+    };
+
+    let arch = || std::env::consts::ARCH.try_into().map_err(io::Error::other);
+    // `(flags & CLONE_NEWUSER) == CLONE_NEWUSER`, the first argument of both.
+    let new_user = |syscall| {
+        let mask = libc::CLONE_NEWUSER as u64;
+        SeccompCondition::new(
+            0,
+            SeccompCmpArgLen::Qword,
+            SeccompCmpOp::MaskedEq(mask),
+            mask,
+        )
+        .and_then(|condition| SeccompRule::new(vec![condition]))
+        .map(|rule| (syscall, vec![rule]))
+    };
+    let denied = BTreeMap::from([
+        new_user(libc::SYS_unshare).map_err(io::Error::other)?,
+        new_user(libc::SYS_clone).map_err(io::Error::other)?,
+        // An empty rule list matches the syscall unconditionally.
+        (libc::SYS_setns, vec![]),
+        (libc::SYS_ptrace, vec![]),
+        (libc::SYS_process_vm_readv, vec![]),
+        (libc::SYS_process_vm_writev, vec![]),
+        (libc::SYS_pidfd_getfd, vec![]),
+    ]);
+    let filter = SeccompFilter::new(
+        denied,
+        SeccompAction::Allow,
+        SeccompAction::Errno(libc::EACCES as u32),
+        arch()?,
+    )
+    .map_err(io::Error::other)?;
+    let program: BpfProgram = filter.try_into().map_err(io::Error::other)?;
+    seccompiler::apply_filter(&program).map_err(io::Error::other)?;
+
+    // `ENOSYS` so glibc falls back to `clone`, which is filtered above.
+    let no_clone3 = SeccompFilter::new(
+        BTreeMap::from([(libc::SYS_clone3, vec![])]),
+        SeccompAction::Allow,
+        SeccompAction::Errno(libc::ENOSYS as u32),
+        arch()?,
+    )
+    .map_err(io::Error::other)?;
+    let program: BpfProgram = no_clone3.try_into().map_err(io::Error::other)?;
+    seccompiler::apply_filter(&program).map_err(io::Error::other)?;
     Ok(())
 }
 

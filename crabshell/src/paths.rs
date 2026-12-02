@@ -28,7 +28,8 @@ use std::cell::RefCell;
 use crate::config::{EnvImport, Source, VariableDef};
 use crate::policy::Expand;
 
-/// Variables crabshell defines, from the build script's environment.
+/// Variables crabshell defines: the build script's environment, and where
+/// this kind of host keeps the files a toolchain needs.
 pub const BUILTIN: &[&str] = &[
     "manifest_dir",
     "manifest_path",
@@ -36,6 +37,40 @@ pub const BUILTIN: &[&str] = &[
     "tmp_dir",
     "cargo_home",
     "sysroot",
+    "include_dirs",
+    "lib_dirs",
+    "cc_libexec_dirs",
+    "pkgconfig_dirs",
+];
+
+/// Where a Linux distribution keeps what a C toolchain reads.
+///
+/// Both the Fedora-style (`/usr/lib64`) and Debian-style
+/// (`/usr/lib/x86_64-linux-gnu`) locations, since a path that doesn't exist
+/// is skipped. These stand in for what `crabshell-probe` should report for
+/// the machine; a config redefining one replaces the lot, which is how a
+/// build against a toolchain of its own (a Brazil workspace) names it.
+const HOST_DIRS: &[(&str, &[&str])] = &[
+    ("include_dirs", &["/usr/include", "/usr/local/include"]),
+    (
+        "lib_dirs",
+        &[
+            "/lib64",
+            "/usr/lib64",
+            "/lib/x86_64-linux-gnu",
+            "/usr/lib/x86_64-linux-gnu",
+        ],
+    ),
+    ("cc_libexec_dirs", &["/usr/libexec/gcc", "/usr/lib/gcc"]),
+    (
+        "pkgconfig_dirs",
+        &[
+            "/usr/lib64/pkgconfig",
+            "/usr/share/pkgconfig",
+            "/usr/lib/pkgconfig",
+            "/usr/lib/x86_64-linux-gnu/pkgconfig",
+        ],
+    ),
 ];
 
 /// The private `TMPDIR` of the build script whose `OUT_DIR` is `out_dir`.
@@ -96,6 +131,10 @@ impl Variables {
             "sysroot".to_string(),
             sysroot(env("RUSTC"), env("PATH")).map(|p| vec![p]),
         );
+        for (name, dirs) in HOST_DIRS {
+            let dirs = dirs.iter().map(PathBuf::from).collect();
+            values.insert(name.to_string(), Some(dirs));
+        }
         for (name, def) in defs {
             values.insert(name.clone(), evaluate(def, &env));
         }

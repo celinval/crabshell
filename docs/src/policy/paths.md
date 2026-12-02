@@ -25,6 +25,22 @@ crabshell derives these from what Cargo tells the build script:
 The mapping is a fixed list, not every `CARGO_*` variable, so new Cargo
 variables don't silently become paths.
 
+These say where this kind of host keeps what a toolchain reads, and the
+[built-in grants](grants.md) are written in terms of them:
+
+| Variable | Value |
+|---|---|
+| `:include_dirs` | the system header dirs |
+| `:lib_dirs` | the system library dirs |
+| `:cc_libexec_dirs` | where a C compiler keeps `cc1` and `collect2` |
+| `:pkgconfig_dirs` | the `.pc` search path |
+
+Their defaults name both the Fedora-style and Debian-style locations, since a
+path that doesn't exist is skipped, and should come from `crabshell-probe`
+instead. Redefining one is how a build against a toolchain of its own — a
+Brazil workspace, a cross sysroot — points every grant at it at once, without
+rewriting a grant and dropping the structural entries (`:tmp_dir`) with it.
+
 Built-ins are shortcuts, not reserved names: they save a policy from spelling
 out a path the environment already holds, and nothing enforces them. A config
 may redefine one, and a declaration's own names shadow one (see below).

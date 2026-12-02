@@ -5,21 +5,25 @@
 # an array replaces that field, `{ inherit = true, value = [...] }` extends it.
 #
 # A grant holds what a *tool* needs; what the crate's own code reads (TARGET,
-# its own knobs) the crate requests itself. Library paths list both
+# its own knobs) the crate requests itself. Host paths come from built-in
+# variables (`:lib_dirs`, `:include_dirs`), whose defaults list both
 # Fedora-style (/lib64) and Debian-style (/lib/x86_64-linux-gnu) locations
-# for unblocking prototype, but should be discoverable instead;
-# missing paths are skipped.
+# for unblocking the prototype, but should be discoverable instead; missing
+# paths are skipped. A build against a toolchain of its own redefines those
+# variables rather than rewriting a grant, which would drop the structural
+# entries (`:tmp_dir`) with them.
 
 # Running `$RUSTC`, as compile probes and version checks do.
 [grant.rustc]
 read = [
     ":sysroot",
-    # rustc's system libraries beyond implicit access (from `readelf -d`).
-    "/lib64/libm.so.6", "/lib/x86_64-linux-gnu/libm.so.6",
-    "/lib64/libz.so.1", "/lib/x86_64-linux-gnu/libz.so.1",
-    "/lib64/libdl.so.2", "/lib/x86_64-linux-gnu/libdl.so.2",
-    "/lib64/librt.so.1", "/lib/x86_64-linux-gnu/librt.so.1",
-    "/lib64/libpthread.so.0", "/lib/x86_64-linux-gnu/libpthread.so.0",
+    # rustc's system libraries beyond implicit access (from `readelf -d`),
+    # in whichever library dir this host keeps them.
+    ":lib_dirs/libm.so.6",
+    ":lib_dirs/libz.so.1",
+    ":lib_dirs/libdl.so.2",
+    ":lib_dirs/librt.so.1",
+    ":lib_dirs/libpthread.so.0",
 ]
 env = ["RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "RUSTC_LINKER", "CARGO_ENCODED_RUSTFLAGS"]
 
@@ -28,9 +32,11 @@ env = ["RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "RUSTC_LINKER", "CAR
 [grant.cc]
 run = ["cc", "as", "ld", "ar"]
 read = [
-    "/usr/include",
-    "/usr/libexec/gcc", "/usr/lib/gcc",
-    "/lib64", "/usr/lib64", "/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu",
+    ":include_dirs",
+    # gcc finds cc1 and collect2 under its own libexec dir.
+    ":cc_libexec_dirs",
+    # Linking searches the system library dirs, so those are readable whole.
+    ":lib_dirs",
     # gcc opens its temp files read-write.
     ":tmp_dir",
 ]
@@ -63,9 +69,8 @@ env = [
 [grant.pkg-config]
 run = ["pkg-config", "pkgconf"]
 read = [
-    "/usr/lib64/pkgconfig", "/usr/share/pkgconfig", "/usr/lib/pkgconfig",
-    "/usr/lib/x86_64-linux-gnu/pkgconfig",
-    "/lib64/libpkgconf.so.3", "/lib/x86_64-linux-gnu/libpkgconf.so.3",
+    ":pkgconfig_dirs",
+    ":lib_dirs/libpkgconf.so.3",
 ]
 env = [
     "TARGET", "HOST", "CARGO_PKG_NAME", "SYSROOT",

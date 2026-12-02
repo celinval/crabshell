@@ -8,7 +8,7 @@ assign it to packages by name:
 
 ```toml
 [grant.pkg-config]
-run  = ["pkg-config"]
+exec  = ["pkg-config"]
 read = [":pkgconfig_paths"]
 env  = ["PKG_CONFIG*", "HOST_PKG_CONFIG*"]
 
@@ -30,7 +30,7 @@ grants = ["rustc", "pkg-config"]
   consumer *grants*, the crate *requests*. A crate that could define a grant's
   contents could grant itself anything.
 - **Grants expand to fields before clamping and narrowing.** `[limits]` and
-  declarations see only the expanded `read`, `write`, `run`, `env` and
+  declarations see only the expanded `read`, `write`, `exec`, `env` and
   `network`.
 
 A grant is a *permission* a build script may use, not a dependency: build

@@ -118,7 +118,7 @@ pub struct Fields {
     /// Write-only paths, beyond `OUT_DIR` and `TMPDIR`.
     pub write: Option<ListField>,
     /// Executables the script may run.
-    pub run: Option<ListField>,
+    pub exec: Option<ListField>,
     /// Environment variables the script may read.
     pub env: Option<ListField>,
     /// Whether network access is granted.
@@ -263,7 +263,7 @@ impl Fields {
         Fields {
             read: ListField::join(self.read, upper.read),
             write: ListField::join(self.write, upper.write),
-            run: ListField::join(self.run, upper.run),
+            exec: ListField::join(self.exec, upper.exec),
             env: ListField::join(self.env, upper.env),
             network: upper.network.or(self.network),
             grants: ListField::join(self.grants, upper.grants),
@@ -278,7 +278,7 @@ impl Fields {
         Fields {
             read: ListField::layer(self.read, upper.read),
             write: ListField::layer(self.write, upper.write),
-            run: ListField::layer(self.run, upper.run),
+            exec: ListField::layer(self.exec, upper.exec),
             env: ListField::layer(self.env, upper.env),
             network: upper.network.or(self.network),
             grants: ListField::layer(self.grants, upper.grants),
@@ -574,7 +574,7 @@ mod tests {
 
             [package.openssl-sys]
             read = { inherit = true, value = [":include_dir/openssl"] }
-            run = ["cc", "pkg-config"]
+            exec = ["cc", "pkg-config"]
         "#;
 
         let config: SandboxConfig = toml::from_str(text).unwrap();
@@ -603,7 +603,7 @@ mod tests {
             })
         );
         assert_eq!(
-            config.package["openssl-sys"].run,
+            config.package["openssl-sys"].exec,
             Some(ListField::Override(vec!["cc".into(), "pkg-config".into()]))
         );
     }
@@ -679,7 +679,7 @@ mod tests {
     #[test]
     fn accepts_builtin_and_defined_grants() {
         let (_dir, loaded) = load_text(
-            "[external]\ngrants = [\"cc\", \"protoc\"]\n\n[grant.protoc]\nrun = [\"protoc\"]\n",
+            "[external]\ngrants = [\"cc\", \"protoc\"]\n\n[grant.protoc]\nexec = [\"protoc\"]\n",
         );
         assert!(loaded.is_ok(), "{loaded:?}");
     }
@@ -687,7 +687,7 @@ mod tests {
     #[test]
     fn rejects_bad_grants() {
         assert!(load_err("[external]\ngrants = [\"nope\"]\n").contains("unknown grant `nope`"));
-        assert!(load_err("[grant.Bad]\nrun = []\n").contains("not a valid grant name"));
+        assert!(load_err("[grant.Bad]\nexec = []\n").contains("not a valid grant name"));
         assert!(load_err("[grant.x]\ngrants = [\"cc\"]\n").contains("can't set `grants`"));
         assert!(load_err("[limits]\ngrants = [\"cc\"]\n").contains("`[limits]` can't set"));
     }
@@ -737,7 +737,7 @@ mod tests {
         let write = |name: &str, text: &str| std::fs::write(dir.path().join(name), text).unwrap();
         write(
             "a.toml",
-            "[grant.git]\nrun = [\"git\"]\nread = [\"/a\"]\n[variables]\nx = \"/a\"\n",
+            "[grant.git]\nexec = [\"git\"]\nread = [\"/a\"]\n[variables]\nx = \"/a\"\n",
         );
         write(
             "b.toml",
@@ -758,7 +758,7 @@ mod tests {
         let config = load(&dir.path().join(FILE_NAME)).unwrap();
 
         let git = &config.grant["git"];
-        assert_eq!(git.run, Some(ListField::Override(vec!["git".into()])));
+        assert_eq!(git.exec, Some(ListField::Override(vec!["git".into()])));
         let read = vec!["/a".into(), "/b".into(), "/c".into()];
         assert_eq!(git.read, Some(ListField::Override(read)));
         assert_eq!(
@@ -771,14 +771,14 @@ mod tests {
     #[test]
     fn included_extensions_still_extend_builtins() {
         let dir = tempfile::tempdir().unwrap();
-        let ext = "[grant.cc]\nrun = { inherit = true, value = [\"ar\"] }\n";
+        let ext = "[grant.cc]\nexec = { inherit = true, value = [\"ar\"] }\n";
         std::fs::write(dir.path().join("a.toml"), ext).unwrap();
         std::fs::write(dir.path().join(FILE_NAME), "include = [\"a.toml\"]\n").unwrap();
         let config = load(&dir.path().join(FILE_NAME)).unwrap();
 
         let value = vec!["ar".into()];
         assert_eq!(
-            config.grant["cc"].run,
+            config.grant["cc"].exec,
             Some(ListField::Inherit {
                 inherit: true,
                 value

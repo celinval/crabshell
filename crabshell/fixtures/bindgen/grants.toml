@@ -20,7 +20,7 @@ libdrm_include_path = { env = "LIBDRM_INCLUDE_PATH" }
 [grant.bindgen]
 # Only for its include paths: if `clang` isn't on PATH, bindgen goes on
 # without them, but if it's found and can't run, clang-sys panics.
-run = ["clang"]
+exec = ["clang"]
 read = [
     ":libclang_dir/libclang.so",
     # clang's resource dir, with its own headers such as stddef.h. LLVM keeps

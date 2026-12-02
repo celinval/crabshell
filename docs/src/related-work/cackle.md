@@ -24,11 +24,11 @@ The two tools answer different questions:
 |---|---|---|
 | Policy author | Consumer only (`cackle.toml`). Crates can export API *definitions* (`cackle/export.toml`), but not requests. | Consumer sets the ceiling (`sandbox.toml`). The crate author declares requests in `Cargo.toml`, which can only tighten. |
 | Subjects | Library code, build scripts, tests, rustc (so proc macros) | Build scripts |
-| Permission unit | Named API: a set of Rust paths (`fs`, `net`, `process`, custom `[api.NAME]`), plus `allow_unsafe` | Resource: `read` paths, `run` executables, `env` vars, `network` |
+| Permission unit | Named API: a set of Rust paths (`fs`, `net`, `process`, custom `[api.NAME]`), plus `allow_unsafe` | Resource: `read` paths, `exec` executables, `env` vars, `network` |
 | When it's checked | Statically at build time, plus a runtime sandbox | Runtime only |
 | Reads | Not restricted by path. The filesystem is read-only, with home and temp directories hidden. | Allowlist of paths |
 | Writes | Temp dir and `OUT_DIR`. Tests can add source-relative dirs (`bind_writable`, `make_writable`). | `OUT_DIR` only |
-| Exec | No runtime allowlist. The `process` API gates static use. | `run` allowlist |
+| Exec | No runtime allowlist. The `process` API gates static use. | `exec` allowlist |
 | Env | Cleared, with `pass_env` per package | `env` allowlist on top of the floor |
 | Network | Denied. `allow_network` per build script, or globally for rustc. | `network` field, capped by `[limits]` |
 | Package selection | `[pkg.NAME]`, by name | `[package.NAME]` by name, plus `[local]` / `[external]` categories with per-field inheritance |

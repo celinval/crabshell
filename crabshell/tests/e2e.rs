@@ -365,7 +365,7 @@ fn the_crate_root_is_readable_and_out_dir_writable() {
 
 #[test]
 fn only_granted_programs_can_run() {
-    let build = Build::new("[external]\nrun = [\"true\"]\n");
+    let build = Build::new("[external]\nexec = [\"true\"]\n");
     let path = std::env::var("PATH").unwrap();
     let env = [("PATH", path.as_str())];
 

@@ -33,7 +33,7 @@ pub struct Declared {
     pub write: Vec<String>,
     /// Executables the script may run.
     #[serde(default)]
-    pub run: Vec<String>,
+    pub exec: Vec<String>,
     /// Environment variables the script may read.
     #[serde(default)]
     pub env: Vec<String>,
@@ -151,14 +151,14 @@ mod tests {
             name = "dep"
 
             [package.metadata.crabshell]
-            run = ["pkg-config"]
+            exec = ["pkg-config"]
             env = ["TARGET"]
             "#,
         )
         .unwrap()
         .unwrap();
 
-        assert_eq!(declared.run, ["pkg-config"]);
+        assert_eq!(declared.exec, ["pkg-config"]);
         assert_eq!(declared.env, ["TARGET"]);
         assert!(declared.read.is_empty());
         assert!(!declared.network);

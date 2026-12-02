@@ -43,7 +43,7 @@ env = ["MAKE_GENERIC_BINDINGS"]
 [package.drm-fourcc]
 read = [":out_dir"]
 write = [":manifest_dir/src/as_enum.rs", ":manifest_dir/src/consts.rs"]
-run = ["rustfmt"]
+exec = ["rustfmt"]
 requests = ["bindgen"]
 
 # Parses the kernel's drm.h and drm_mode.h from the include dir the consumer
@@ -149,7 +149,7 @@ requests = ["bindgen", "rustc"]
 # only this crate runs, so no grant covers it.
 [package.pq-sys]
 read = [":manifest_dir/src", ":manifest_dir/wrapper.h"]
-run = ["pg_config"]
+exec = ["pg_config"]
 requests = ["bindgen", "pkg-config", "rustc"]
 env = [
     "CARGO_CFG_TARGET_POINTER_WIDTH", "CARGO_CFG_WINDOWS", "CARGO_MANIFEST_DIR",

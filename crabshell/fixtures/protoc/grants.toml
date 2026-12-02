@@ -5,6 +5,6 @@
 # finds the well-known types in the include dir next to it. prost-build has
 # protoc write descriptors to a temp file and reads them back.
 [grant.protoc]
-run = [":cargo_home/registry/src/*/protoc-bin-vendored-linux-x86_64-*/bin/protoc"]
+exec = [":cargo_home/registry/src/*/protoc-bin-vendored-linux-x86_64-*/bin/protoc"]
 read = [":cargo_home/registry/src/*/protoc-bin-vendored-linux-x86_64-*/include", ":tmp_dir"]
 env = ["PROTOC", "PROTOC_INCLUDE"]

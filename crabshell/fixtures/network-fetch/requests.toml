@@ -49,7 +49,7 @@ env = ["HOME",
 # downloads the tarball if it's missing.
 [package.libsodium-sys-stable]
 network = true
-run = ["zig"]
+exec = ["zig"]
 requests = ["pkg-config", "cc", "autotools"]
 env = ["SODIUM_LIB_DIR", "SODIUM_SHARED", "SODIUM_USE_PKG_CONFIG", "SODIUM_DISABLE_PIE"]
 
@@ -62,7 +62,7 @@ env = ["CARGO_MANIFEST_DIR", "TARGET", "LIBBPF_SYS_LIBRARY_PATH", "LIBBPF_SYS_LI
 # `gh-release` feature.
 [package.z3-sys]
 network = true
-run = ["z3"]
+exec = ["z3"]
 requests = ["pkg-config"]
 env = [
     "CARGO_CFG_TARGET_ENV", "TARGET", "Z3_SYS_Z3_VERSION", "Z3_LIBRARY_PATH_OVERRIDE", "CXXSTDLIB",
@@ -85,7 +85,7 @@ env = ["CARGO_FEATURE_XTASK"]
 # and falls back to the bundled copy when that fails.
 [package.pci-ids]
 network = true
-run = ["curl"]
+exec = ["curl"]
 write = [":manifest_dir/pciids/pci.ids"]
 read = [":manifest_dir/pciids/pci.ids"]
 
@@ -100,7 +100,7 @@ env = ["HOME", "MKLROOT"]
 # targets it downloads the WASI SDK with `curl`.
 [package.rquickjs-sys]
 network = true
-run = ["curl"]
+exec = ["curl"]
 read = [":manifest_dir/quickjs", ":manifest_dir/quickjs.bind.h", ":out_dir"]
 requests = ["cc"]
 env = [
@@ -131,7 +131,7 @@ env = [
 network = true
 read = [":manifest_dir/xgboost", ":manifest_dir/lib"]
 write = [":cargo_home/xgboost-prebuilt"]
-run = ["codesign", "install_name_tool"]
+exec = ["codesign", "install_name_tool"]
 requests = ["bindgen"]
 env = [
     "CARGO_HOME", "CARGO_MANIFEST_DIR", "HOME", "HOMEBREW_PREFIX", "TARGET", "USERPROFILE",

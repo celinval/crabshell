@@ -28,6 +28,10 @@
           "$ref": "#/definitions/ListField",
           "description": "Environment variables the script may read."
         },
+        "exec": {
+          "$ref": "#/definitions/ListField",
+          "description": "Executables the script may run."
+        },
         "grants": {
           "$ref": "#/definitions/ListField",
           "description": "Named grants to apply, which expand to the fields above."
@@ -39,10 +43,6 @@
         "read": {
           "$ref": "#/definitions/ListField",
           "description": "Read-only paths."
-        },
-        "run": {
-          "$ref": "#/definitions/ListField",
-          "description": "Executables the script may run."
         },
         "write": {
           "$ref": "#/definitions/ListField",

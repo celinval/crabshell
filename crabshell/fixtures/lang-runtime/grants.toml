@@ -2,7 +2,7 @@
 # Running the Python interpreter to read its configuration, which crabshell
 # has no built-in grant for.
 [grant.python]
-run = ["python3"]
+exec = ["python3"]
 read = [
     "/usr/lib64/python3*", "/usr/lib/python3*", "/usr/include/python3*",
     "/lib64/libpython3*", "/usr/lib/x86_64-linux-gnu/libpython3*",

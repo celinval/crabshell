@@ -22,7 +22,7 @@ request env, 178 reads, 16 writes, 9 programs directly and
 24 network. Grants requested:
 `rustc` (96), `cc` (55), `pkg-config` (31), `protoc` (22), `bindgen` (19), `git` (13), `cxx` (8), `pkg-config-path` (5), `autotools` (4), `cmake` (4), `clang` (2), `python` (1), `java` (1), `awk` (1), `grep` (1), `sh` (1), `git-repo` (1).
 
-| Crate | Categories | Fixtures | Env | Read | Write | Run | Network | Grants |
+| Crate | Categories | Fixtures | Env | Read | Write | Exec | Network | Grants |
 |---|---|---|---:|---|---|---|---|---|
 | aegis | cfg-only, cc-toolchain | cc-toolchain | 10 | `:manifest_dir/src/c`, `:out_dir` | – | – | – | `cc`, `clang` |
 | ahash | rustc-probe | bindgen, lang-runtime, rustc-probe, vcs-metadata | 1 | – | – | – | – | `rustc` |

@@ -142,7 +142,7 @@ pub struct Permissions {
     /// Write-only paths, beyond `OUT_DIR` and `TMPDIR`.
     pub write: Vec<String>,
     /// Executables the script may run.
-    pub run: Vec<String>,
+    pub exec: Vec<String>,
     /// Environment variables the script may read.
     pub env: Vec<String>,
     /// Whether network access is granted.
@@ -184,7 +184,7 @@ pub fn resolve(
     Ok(Permissions {
         read: dedup(read),
         write: dedup(write),
-        run: field(|f| &f.run, Kind::Paths, &[])?,
+        exec: field(|f| &f.exec, Kind::Paths, &[])?,
         env: dedup(env),
         network: network && config.limits.network.unwrap_or(true),
         list: Vec::new(),
@@ -240,9 +240,9 @@ pub fn tighten(
             wanted(&declared.write, |f| &f.write, Kind::Paths)?,
             IMPLICIT_READ_WRITE,
         ),
-        run: keep(
-            permissions.run,
-            wanted(&declared.run, |f| &f.run, Kind::Paths)?,
+        exec: keep(
+            permissions.exec,
+            wanted(&declared.exec, |f| &f.exec, Kind::Paths)?,
             &[],
         ),
         env: keep(
@@ -263,7 +263,7 @@ pub fn tighten(
 pub struct Caps {
     pub read: Option<Vec<String>>,
     pub write: Option<Vec<String>>,
-    pub run: Option<Vec<String>>,
+    pub exec: Option<Vec<String>>,
     pub env: Option<Vec<String>>,
     pub network: Option<bool>,
 }
@@ -282,7 +282,7 @@ pub fn ceiling(limits: &Fields, x: &impl Expand) -> Result<Caps, PathError> {
     Ok(Caps {
         read: field(|f| &f.read, Kind::Paths)?,
         write: field(|f| &f.write, Kind::Paths)?,
-        run: field(|f| &f.run, Kind::Paths)?,
+        exec: field(|f| &f.exec, Kind::Paths)?,
         env: field(|f| &f.env, Kind::Names)?,
         network: limits.network,
     })
@@ -325,7 +325,7 @@ pub fn cap(
             &implicit_read(&pkg.host),
         ),
         write: clamp("write", permissions.write, &caps.write, IMPLICIT_READ_WRITE),
-        run: clamp("run", permissions.run, &caps.run, &[]),
+        exec: clamp("exec", permissions.exec, &caps.exec, &[]),
         env: clamp("env", permissions.env, &caps.env, IMPLICIT_ENV),
         network: permissions.network && caps.network.unwrap_or(true),
         list: permissions.list,
@@ -522,7 +522,7 @@ mod tests {
         assert_eq!(resolved.env, expected);
         assert_eq!(resolved.read, default_read());
         assert_eq!(resolved.write, ["/dev/null"]);
-        assert!(resolved.run.is_empty());
+        assert!(resolved.exec.is_empty());
         assert!(!resolved.network);
     }
 
@@ -602,7 +602,7 @@ mod tests {
             r#"
             [external]
             env = ["BASE"]
-            run = ["cc"]
+            exec = ["cc"]
 
             [package.dep]
             env = ["OWN"]
@@ -610,7 +610,7 @@ mod tests {
         );
 
         assert_eq!(granted_env(&config, &external("dep")), ["OWN"]);
-        assert_eq!(resolve(&config, &external("dep")).run, ["cc"]);
+        assert_eq!(resolve(&config, &external("dep")).exec, ["cc"]);
     }
 
     #[test]
@@ -682,12 +682,12 @@ mod tests {
 
             [external]
             env = ["DENIED"]
-            run = ["cc"]
+            exec = ["cc"]
             "#,
         );
 
         assert!(granted_env(&config, &external("dep")).is_empty());
-        assert_eq!(resolve(&config, &external("dep")).run, ["cc"]);
+        assert_eq!(resolve(&config, &external("dep")).exec, ["cc"]);
     }
 
     #[test]
@@ -703,7 +703,7 @@ mod tests {
             r#"
             [external]
             read = ["/usr/include", "/usr/lib"]
-            run = ["cc"]
+            exec = ["cc"]
             env = ["TARGET", "CC"]
             network = true
             "#,
@@ -711,7 +711,7 @@ mod tests {
         let declared = Declared {
             read: vec!["/usr/include".into(), "/etc".into()],
             write: vec![],
-            run: vec![],
+            exec: vec![],
             env: vec!["TARGET".into(), "HOME".into()],
             network: false,
             requests: vec![],
@@ -726,7 +726,7 @@ mod tests {
         let mut expected = vec!["/usr/include".to_string()];
         expected.extend(implicit());
         assert_eq!(tightened.read, expected);
-        assert!(tightened.run.is_empty());
+        assert!(tightened.exec.is_empty());
         assert_eq!(tightened.env, ["TARGET", "OUT_DIR"]);
         assert!(!tightened.network);
     }
@@ -790,12 +790,12 @@ mod tests {
             env = ["TARGET"]
 
             [grant.pkg-config]
-            run = ["pkgconf"]
+            exec = ["pkgconf"]
             env = ["PKG_CONFIG_PATH"]
             "#,
         );
         let resolved = resolve(&config, &external("dep"));
-        assert_eq!(resolved.run, ["pkgconf"]);
+        assert_eq!(resolved.exec, ["pkgconf"]);
         assert_eq!(
             granted_env(&config, &external("dep")),
             ["TARGET", "PKG_CONFIG_PATH"]
@@ -807,13 +807,13 @@ mod tests {
         let config = config(
             r#"
             [limits]
-            run = []
+            exec = []
 
             [external]
             grants = ["cc"]
             "#,
         );
-        assert!(resolve(&config, &external("dep")).run.is_empty());
+        assert!(resolve(&config, &external("dep")).exec.is_empty());
     }
 
     #[test]
@@ -837,7 +837,7 @@ mod tests {
             &config,
         );
         // Only pkg-config's tools survive; cc's are dropped.
-        assert_eq!(tightened.run, ["pkg-config", "pkgconf"]);
+        assert_eq!(tightened.exec, ["pkg-config", "pkgconf"]);
         assert!(tightened.env.contains(&"ZLIB_STATIC".to_string()));
         assert!(tightened.env.contains(&"PKG_CONFIG_PATH".to_string()));
         assert!(!tightened.env.contains(&"CC".to_string()));
@@ -919,7 +919,7 @@ mod tests {
         assert_eq!(caps.env, Some(vec!["TARGET".to_string()]));
         assert_eq!(caps.network, Some(false));
         assert_eq!(caps.read, None);
-        assert_eq!(caps.run, None);
+        assert_eq!(caps.exec, None);
     }
 
     #[test]

@@ -13,6 +13,9 @@ use serde::Deserialize;
 use crate::config::{Fields, ListField, SandboxConfig};
 
 /// The grants crabshell ships with.
+///
+/// TODO: System specific paths should be discovered at runtime instead of hardcoded
+/// in grants.toml
 const BUILTIN: &str = include_str!("grants.toml");
 
 /// Named grants by name, with overrides applied.
@@ -88,7 +91,7 @@ fn merge(base: Fields, overrides: &Fields) -> Fields {
     Fields {
         read: list(base.read, &overrides.read),
         write: list(base.write, &overrides.write),
-        run: list(base.run, &overrides.run),
+        exec: list(base.exec, &overrides.exec),
         env: list(base.env, &overrides.env),
         network: overrides.network.or(base.network),
         grants: None,
@@ -124,8 +127,8 @@ mod tests {
 
     #[test]
     fn an_array_replaces_a_builtin_field() {
-        let grants = effective(&config("[grant.pkg-config]\nrun = [\"pkgconf\"]\n"));
-        let run = expand(&grants, &["pkg-config".into()], |f| &f.run);
+        let grants = effective(&config("[grant.pkg-config]\nexec = [\"pkgconf\"]\n"));
+        let run = expand(&grants, &["pkg-config".into()], |f| &f.exec);
         assert_eq!(run, ["pkgconf"]);
         // Fields the override doesn't name keep the built-in value.
         assert!(!expand(&grants, &["pkg-config".into()], |f| &f.env).is_empty());
@@ -133,9 +136,9 @@ mod tests {
 
     #[test]
     fn inherit_extends_a_builtin_field() {
-        let toml = "[grant.pkg-config]\nrun = { inherit = true, value = [\"rpm\"] }\n";
+        let toml = "[grant.pkg-config]\nexec = { inherit = true, value = [\"rpm\"] }\n";
         let run = expand(&effective(&config(toml)), &["pkg-config".into()], |f| {
-            &f.run
+            &f.exec
         });
         assert_eq!(run, ["pkg-config", "pkgconf", "rpm"]);
     }
@@ -143,9 +146,9 @@ mod tests {
     #[test]
     fn config_can_define_new_grants() {
         let grants = effective(&config(
-            "[grant.protoc]\nrun = [\"protoc\"]\nnetwork = false\n",
+            "[grant.protoc]\nexec = [\"protoc\"]\nnetwork = false\n",
         ));
-        assert_eq!(expand(&grants, &["protoc".into()], |f| &f.run), ["protoc"]);
+        assert_eq!(expand(&grants, &["protoc".into()], |f| &f.exec), ["protoc"]);
         assert!(!expand_network(&grants, &["protoc".into()]));
     }
 

@@ -36,7 +36,7 @@ fn main() -> ExitCode {
 /// One grant's probed fields.
 #[derive(Default)]
 struct Grant {
-    run: Vec<String>,
+    exec: Vec<String>,
     read: Vec<String>,
     /// Paths `read` already covers, including what's always readable.
     covered: Vec<String>,
@@ -71,13 +71,13 @@ impl Probe {
                     covered: implicit.clone(),
                     ..Grant::default()
                 };
-                for entry in values(&builtin.run) {
+                for entry in values(&builtin.exec) {
                     let exists = match entry.starts_with('/') {
                         true => Path::new(&entry).exists(),
                         false => which(&entry).is_some(),
                     };
                     if exists {
-                        grant.run.push(entry);
+                        grant.exec.push(entry);
                     }
                 }
                 for entry in values(&builtin.read) {
@@ -121,10 +121,10 @@ impl Probe {
         }
     }
 
-    fn run(&mut self, grant: &str, program: &str) {
+    fn exec(&mut self, grant: &str, program: &str) {
         let grant = self.grant(grant);
-        if !grant.run.iter().any(|p| p == program) {
-            grant.run.push(program.to_string());
+        if !grant.exec.iter().any(|p| p == program) {
+            grant.exec.push(program.to_string());
         }
     }
 
@@ -139,7 +139,7 @@ impl Probe {
                     program.display()
                 );
                 self.grant(grant).warnings.push(note);
-                self.run(grant, &interpreter);
+                self.exec(grant, &interpreter);
                 self.libraries(grant, Path::new(&interpreter));
             }
             None => self.libraries(grant, program),
@@ -285,7 +285,7 @@ impl Probe {
         );
         for (name, grant) in self.added() {
             out.push_str(&format!("\n[grant.{name}]\n"));
-            for (field, values) in [("run", &grant.run), ("read", &grant.read)] {
+            for (field, values) in [("exec", &grant.exec), ("read", &grant.read)] {
                 if values.is_empty() {
                     continue;
                 }

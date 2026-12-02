@@ -158,7 +158,7 @@ env = ["GOOSEFS_SDK_REGEN_PROTO"]
 # integration-test one.
 [package.hdfs-native]
 read = [":manifest_dir/minidfs", ":manifest_dir/src/proto"]
-run = ["cp"]
+exec = ["cp"]
 requests = ["protoc"]
 
 # Names its proto dir to downstream crates through its `links` key, after
@@ -167,7 +167,7 @@ requests = ["protoc"]
 [package.protosol]
 read = [":manifest_dir/.gitmodules", ":manifest_dir/proto", ":manifest_dir/src/generated"]
 write = [":manifest_dir/src/generated"]
-run = [":manifest_dir/opt/bin/protoc"]
+exec = [":manifest_dir/opt/bin/protoc"]
 requests = ["protoc"]
 env = ["CARGO_MANIFEST_DIR", "PROTOC_EXECUTABLE", "PROTOSOL_PROTOC"]
 

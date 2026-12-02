@@ -6,7 +6,7 @@
 # platform, then a second wrapper that execs `pkgconf`. The built-in grant
 # can't know that, so this extends it.
 [grant.pkg-config]
-run = { inherit = true, value = ["sh", "rpm", "x86_64-amazon-linux-gnu-pkg-config"] }
+exec = { inherit = true, value = ["sh", "rpm", "x86_64-amazon-linux-gnu-pkg-config"] }
 read = { inherit = true, value = [
     "/usr/lib/rpm",
     "/lib64/libtinfo.so.6",

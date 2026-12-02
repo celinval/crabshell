@@ -8,7 +8,7 @@ clang_dir = { env = "LIBCLANG_PATH" }
 # for. The cmake crate drives it with `make` and the `cc` grant's compilers,
 # and probes `c++` even for C projects.
 [grant.cmake]
-run = ["cmake", "make", "sh", "ranlib", "c++"]
+exec = ["cmake", "make", "sh", "ranlib", "c++"]
 # CMake's own modules, which it reads to detect the system and find make.
 # Distro packages put them under /usr; a hand-installed CMake, as the CI
 # runner has, puts them under /usr/local. Missing paths are skipped.
@@ -18,7 +18,7 @@ env = ["CMAKE", "CMAKE_*", "HOST_CMAKE*", "TARGET_CMAKE*", "PROFILE", "NUM_JOBS"
 # Compiling C++ through the cc crate, on top of the `cc` grant, which already
 # passes the C++ compiler's variables.
 [grant.cxx]
-run = ["c++"]
+exec = ["c++"]
 
 # Compiling with clang, which some crates name instead of the default
 # compiler, on top of the `cc` grant for the system headers and libraries.
@@ -28,7 +28,7 @@ run = ["c++"]
 # on Debian-like ones, which it doesn't. Name it instead of relying on that,
 # through the same `LIBCLANG_PATH` the `bindgen` fixture uses.
 [grant.clang]
-run = ["clang"]
+exec = ["clang"]
 read = [":clang_dir/clang"]
 env = ["LIBCLANG_PATH"]
 
@@ -40,7 +40,7 @@ env = ["LIBCLANG_PATH"]
 # name `g++` before `c++`: where those are one file, as on Fedora-like
 # distributions, allowing `c++` allows both.
 [grant.autotools]
-run = [
+exec = [
     "sh", "make", "c++",
     "sed", "grep", "awk", "cat", "cp", "mv", "rm", "ln", "mkdir", "rmdir", "chmod", "touch",
     "tr", "expr", "sort", "uniq", "uname", "ls", "dirname", "basename", "head", "tail", "wc",

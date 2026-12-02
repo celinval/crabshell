@@ -26,7 +26,7 @@
   workspace root, that is the whole repository, including `.git`, `.env`
   files and `target/`.
 - **`read` grants execute.** On the Linux backend, a package may run programs
-  it ships without listing them in `run`. They stay in the same sandbox, but
+  it ships without listing them in `exec`. They stay in the same sandbox, but
   the policy doesn't show it.
 - **Policy changes don't rerun build scripts.** The policy isn't part of
   Cargo's fingerprint, so after a policy edit, results cached under the old
@@ -77,7 +77,7 @@
   `:cc` from `CC` (then `CC_<target>`, `TARGET_CC`, `HOST_CC`, else `cc`, as
   cc-rs does), `:pkg_config` from `PKG_CONFIG`, and `:pkgconfig_paths` from
   `PKG_CONFIG_PATH`/`PKG_CONFIG_LIBDIR`. Built-in grants would then use them,
-  e.g. `run = [":cc", "as", "ld"]`. Names like `CC_<target>` depend on the
+  e.g. `exec = [":cc", "as", "ld"]`. Names like `CC_<target>` depend on the
   target, so this ties into per-platform values.
 - **Opt-in default grants.** Some named grants are needed by most crates of a
   kind, e.g. `rustc` for compile probes. A one-line opt-in could add such
@@ -98,13 +98,13 @@
   `cfg()` tables can't tell distros apart (Amazon Linux and Ubuntu are both
   `x86_64-unknown-linux-gnu`). Options:
   - built-in grants list every distro's entries, and missing programs are
-    skipped like missing paths are (today a `run` entry not on `PATH` is an
+    skipped like missing paths are (today a `exec` entry not on `PATH` is an
     error);
   - conditions on host facts, e.g. `/etc/os-release`'s `ID`, or whether a path
     exists.
 - **Composable grants.** A grant can't build on another: `[grant.<name>]` may
   not set `grants`, so nesting is rejected. The fixtures' `cxx` and `clang`
-  grants are one `run` line each and work only because a policy granting them
+  grants are one `exec` line each and work only because a policy granting them
   also grants `cc`, whose `read` covers the compiler's libraries, the system
   headers and clang's resource dir. That dependency lives in a comment, which
   is how both came to be under-specified. Either every grant stands alone, and

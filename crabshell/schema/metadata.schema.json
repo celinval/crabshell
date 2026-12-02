@@ -11,6 +11,14 @@
       },
       "type": "array"
     },
+    "exec": {
+      "default": [],
+      "description": "Executables the script may run.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
     "network": {
       "default": false,
       "description": "Whether the script needs network access.",
@@ -27,14 +35,6 @@
     "requests": {
       "default": [],
       "description": "Named grants the script may use, which expand to the fields above.",
-      "items": {
-        "type": "string"
-      },
-      "type": "array"
-    },
-    "run": {
-      "default": [],
-      "description": "Executables the script may run.",
       "items": {
         "type": "string"
       },

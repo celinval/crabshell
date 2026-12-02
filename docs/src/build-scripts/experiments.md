@@ -107,10 +107,10 @@ env   = ["PKG_CONFIG*", "HOST_PKG_CONFIG*", "CC*", "CFLAGS*", "HOST_CC", "HOST_C
   ["-C", "target-feature=+crt-static"]`, which needs static glibc).
 - **`/dev/null` must be writable.** Compile probes silence rustc with
   `Stdio::null()`, which opens it read-write. It's now part of the floor.
-- **`run` hides transitive executables.** On Amazon Linux `pkg-config` is a
+- **`exec` hides transitive executables.** On Amazon Linux `pkg-config` is a
   shell script that runs `rpm --eval` and then a second script that execs
   `pkgconf`. `cc` execs `cc1`, `as`, `collect2` and `ld`, and finds `cc1`
-  through `PATH`. A `run` grant is only useful together with the files and
+  through `PATH`. A `exec` grant is only useful together with the files and
   env that program needs, which is what a bundle should package. The chain is
   distro-specific.
 - **Compilers need a temp dir, but `/tmp` is a shared channel.** gcc writes
@@ -195,7 +195,7 @@ What the requests cost, per build script:
   directive matches, but libtool is configured differently (`LD` without
   `-m elf_x86_64`, a 32 KiB command-line limit, `shlibpath_overrides_runpath`
   flipped). Only comparing `config.status` against the baseline showed it;
-  directive comparison can't. A missing `run` entry also fails the whole
+  directive comparison can't. A missing `exec` entry also fails the whole
   script (`not found on PATH`), so a long tool list is less portable than a
   long read list, whose missing paths are skipped.
 - **A C-only configure still probes the C++ compiler.** libffi is pure C, yet
@@ -576,7 +576,7 @@ byte, bar one that no two builds agree on (below).
 - **A script can run what it just compiled, and a read grant is what allows
   it.** sqlite3-parser builds lemon and mkkeywordhash from vendored C with
   cc-rs, then runs both from `OUT_DIR` to generate its parser and keyword
-  hash. A `run` entry can't name them: crabshell resolves `run` before the
+  hash. A `exec` entry can't name them: crabshell resolves `exec` before the
   script starts, when the files don't exist yet. The `read` grant for
   `OUT_DIR` carries Landlock's execute right, so it works, and nothing in the
   request records it.
@@ -673,7 +673,7 @@ byte, bar one that no two builds agree on (below).
 - **A request can name a program inside its own crate.** protosol looks for
   protoc at `PROTOC_EXECUTABLE`, `PROTOSOL_PROTOC` or `opt/bin/protoc` in its
   crate, which a bare name on `PATH` can't express, so its request names that
-  path in `run`; hdfs-native requests `cp` for the tree it copies into
+  path in `exec`; hdfs-native requests `cp` for the tree it copies into
   `OUT_DIR`. Neither is granted here, so both narrow away: those are the two
   programs in the table above.
 - **A `links` key can publish a schema directory.** protosol lists its proto
@@ -720,8 +720,8 @@ byte, bar one that no two builds agree on (below).
   `PATH`, which is rustup's proxy in `~/.cargo/bin`, outside every jail; it
   reports the failure on stderr and writes unformatted bindings, in the
   baseline too. Granting it would mean granting rustup.
-- **A `run` entry for a missing tool fails the build.** crabshell resolves
-  each `run` name on `PATH` before starting the script, so a grant can't
+- **A `exec` entry for a missing tool fails the build.** crabshell resolves
+  each `exec` name on `PATH` before starting the script, so a grant can't
   offer optional tools: `llvm-config`, which clang-sys tries first, isn't
   installed here and isn't granted, and the `bindgen` grant's `clang` makes
   hosts with libclang but no clang fail.
@@ -790,7 +790,7 @@ byte, bar one that no two builds agree on (below).
   out: its `static` mode needs the archives to exist when rustc builds the
   rlib.
 - **An optional tool can't be requested.** z3-sys runs `z3 --version` when
-  present, but crabshell rejects a `run` entry that isn't on `PATH`, so a
+  present, but crabshell rejects a `exec` entry that isn't on `PATH`, so a
   request for it would break builds on hosts without Z3.
 
 ### More version probes
@@ -876,7 +876,7 @@ verus_prettyplease, zed_extension_api), or a listing of their own files
 - **Reading the repository in process costs the same reads, minus the
   program.** gix walks up from the crate looking for a `.git`, so the request
   has to name the repository exactly as the `git` grant does; the fixture's
-  `git-repo` grant is that grant without `run`. Requesting `git` instead
+  `git-repo` grant is that grant without `exec`. Requesting `git` instead
   would ask for a program the script never spawns. Granted nothing, gix
   reports "Could not find a git repository" and vergen sets no
   `VERGEN_GIT_*`; granted only the git dir, its dirty check fails with "IO

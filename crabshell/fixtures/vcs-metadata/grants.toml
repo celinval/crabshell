@@ -9,7 +9,7 @@
 # written in the same second as the index. git fails when /etc/gitconfig
 # exists but is unreadable.
 [grant.git]
-run = ["git"]
+exec = ["git"]
 read = [
     ":manifest_dir/..", "/etc/gitconfig",
     "/lib64/libpcre2-8.so.0", "/lib/x86_64-linux-gnu/libpcre2-8.so.0",
@@ -23,16 +23,16 @@ read = [":manifest_dir/..", "/etc/gitconfig"]
 
 # A POSIX shell; where `sh` is bash, it links libtinfo.
 [grant.sh]
-run = ["sh"]
+exec = ["sh"]
 read = ["/lib64/libtinfo.so.6", "/lib/x86_64-linux-gnu/libtinfo.so.6"]
 
 [grant.grep]
-run = ["grep"]
+exec = ["grep"]
 read = ["/lib64/libpcre2-8.so.0", "/lib/x86_64-linux-gnu/libpcre2-8.so.0"]
 
 # Where `awk` is gawk, it links these; mawk needs only libm.
 [grant.awk]
-run = ["awk"]
+exec = ["awk"]
 read = [
     "/lib64/libsigsegv.so.2", "/lib/x86_64-linux-gnu/libsigsegv.so.2",
     "/lib64/libreadline.so.8", "/lib/x86_64-linux-gnu/libreadline.so.8",

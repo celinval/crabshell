@@ -30,7 +30,7 @@ env = ["RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "RUSTC_LINKER", "CAR
 # Compiling and linking C through the cc crate. Linking searches the system
 # library dirs, so those are readable as a whole.
 [grant.cc]
-run = ["cc", "as", "ld", "ar"]
+exec = ["cc", "as", "ld", "ar"]
 read = [
     ":include_dirs",
     # gcc finds cc1 and collect2 under its own libexec dir.
@@ -67,7 +67,7 @@ env = [
 # Querying pkg-config. Library-specific knobs (`<LIB>_NO_PKG_CONFIG`,
 # `<LIB>_STATIC`, ...) belong to the crate that probes that library.
 [grant.pkg-config]
-run = ["pkg-config", "pkgconf"]
+exec = ["pkg-config", "pkgconf"]
 read = [
     ":pkgconfig_dirs",
     ":lib_dirs/libpkgconf.so.3",

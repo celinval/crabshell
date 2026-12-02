@@ -49,7 +49,7 @@ The prototype's Linux backend uses Landlock. crabshell restricts its own
 process and then execs the build script, which inherits the restriction:
 
 - `read` grants read and execute, `write` grants write-only access, and
-  `run` grants execute on one resolved program. A path that needs reading
+  `exec` grants execute on one resolved program. A path that needs reading
   and writing is listed in both.
 - Unless network is granted, a seccomp filter denies creating IPv4, IPv6 and
   raw packet sockets, so there's no TCP, UDP or DNS; Landlock alone only

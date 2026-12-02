@@ -116,7 +116,7 @@ env = ["CARGO_FEATURE_*", "LALRPOP_LANE_TABLE"]
 
 # Compiles the lemon parser generator and mkkeywordhash from its vendored C,
 # then runs both from OUT_DIR. Executing what it just wrote needs OUT_DIR
-# readable rather than a `run` entry: nothing can resolve a program that
+# readable rather than a `exec` entry: nothing can resolve a program that
 # doesn't exist when the sandbox is set up.
 [package.sqlite3-parser]
 read = [":manifest_dir/third_party", ":manifest_dir/src/parser/parse.y", ":out_dir"]

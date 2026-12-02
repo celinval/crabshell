@@ -106,7 +106,7 @@ impl Grants {
             read.extend(expand(entry)?);
         }
         let mut exec = vec![program.to_path_buf()];
-        for entry in &permissions.run {
+        for entry in &permissions.exec {
             exec.push(which(entry)?);
         }
         let out_dir = std::env::var_os("OUT_DIR").map(PathBuf::from);

@@ -64,7 +64,18 @@ and its [effective policy grant](policy/resolution.md) (including any
 - read host files, environment variables (e.g. `CARGO_REGISTRY_TOKEN`),
   or other packages' sources and outputs;
 - modify host files, the source tree, or other packages' `OUT_DIR`;
-- reach the network, or local services that do.
+- reach the network, or local services that do;
+- gain privileges, through a setuid binary, a binary carrying file
+  capabilities, or a sudo rule the host allows;
+- undo its own confinement, or reach another build script's process to use
+  the wider policy that one holds.
+
+The last two have **no opt-in**. A policy grants paths, programs, variables
+and the network, so each of those can be widened deliberately by someone who
+accepts the consequence; nothing in the format grants a script the ability to
+escalate or to escape, because no build would be expected to need it. If one
+turns out to, that is a change to this page before it is a change to the
+format.
 
 ## Defaults
 

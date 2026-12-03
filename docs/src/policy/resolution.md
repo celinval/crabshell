@@ -41,8 +41,8 @@ then, if [limits] sets f:  value = value ∩ [limits].f   # clamp
 
 ## List fields
 
-`read`, `exec`, and `env` each accept an array or a table, following Cargo's
-array-or-table idiom:
+`read`, `write`, `exec` and `env` each accept an array or a table, following
+Cargo's array-or-table idiom:
 
 - an **array** — `read = [":include_dir/openssl"]` — **overrides** the inherited
   value.

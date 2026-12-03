@@ -25,9 +25,6 @@
   is whatever directory holds the manifest. For a root package at the
   workspace root, that is the whole repository, including `.git`, `.env`
   files and `target/`.
-- **`read` grants execute.** On the Linux backend, a package may run programs
-  it ships without listing them in `exec`. They stay in the same sandbox, but
-  the policy doesn't show it.
 - **Policy changes don't rerun build scripts.** The policy isn't part of
   Cargo's fingerprint, so after a policy edit, results cached under the old
   policy remain until a clean build.

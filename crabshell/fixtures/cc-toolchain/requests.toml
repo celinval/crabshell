@@ -1,6 +1,9 @@
 # A vendored build runs the scripts in its own tree (`configure`, libtool)
-# and the copies it makes in OUT_DIR, so those are in `exec` as well as
-# `read`: reading a script doesn't run it.
+# and the copies it makes in OUT_DIR, so those trees are in `exec`: reading a
+# script doesn't run it. They stay in `read` too, because `exec` grants
+# reading a file but not listing a directory, and these builds list their
+# sources (libffi-sys copies its tree with `cp -R`). A single file in `exec`
+# needs no `read` entry.
 #
 # What each crate's build script would request, precisely, from the vendor's
 # point of view: only what its own code uses, with no knowledge of the host.
@@ -223,7 +226,7 @@ env = ["RUSTC_BOOTSTRAP", "RUSTC_STAGE", "TARGET"]
 [package.protobuf-src]
 # Configures and builds the vendored protobuf with CMake.
 read = [":manifest_dir/protobuf", ":out_dir"]
-exec = [":manifest_dir/protobuf", ":out_dir"]
+exec = [":manifest_dir/protobuf"]
 requests = ["cc", "cxx", "cmake"]
 env = ["OPT_LEVEL"]
 
@@ -320,7 +323,7 @@ env = ["TARGET"]
 
 [package.tikv-jemalloc-sys]
 # Copies the vendored jemalloc to OUT_DIR, then configures and builds it.
-read = [":manifest_dir/jemalloc", ":manifest_dir/configure", ":out_dir"]
+read = [":manifest_dir/jemalloc", ":out_dir"]
 exec = [":manifest_dir/jemalloc", ":manifest_dir/configure", ":out_dir"]
 requests = ["cc", "autotools"]
 env = [

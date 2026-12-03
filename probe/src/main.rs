@@ -17,6 +17,7 @@
 //!   read back.
 //! - `private-tmp <DIR>`  — the temp dir is writable and isn't `DIR`.
 //! - `can-exec <PATH>`    — the program can be spawned.
+//! - `readable-not-exec <PATH>` — the program can be read, but not spawned.
 //! - `cannot-exec <PATH>` — the program cannot be spawned.
 //! - `connect <ADDR>`     — a TCP connection to `ADDR` succeeds.
 //! - `no-connect <ADDR>`  — a TCP connection to `ADDR` fails.
@@ -56,6 +57,7 @@ fn main() -> ExitCode {
             tmp != Path::new(&arg) && can_create(&tmp)
         }
         "can-exec" => Command::new(&arg).status().is_ok(),
+        "readable-not-exec" => std::fs::read(&arg).is_ok() && Command::new(&arg).status().is_err(),
         "cannot-exec" => Command::new(&arg).status().is_err(),
         "connect" => TcpStream::connect(&arg).is_ok(),
         "no-connect" => TcpStream::connect(&arg).is_err(),

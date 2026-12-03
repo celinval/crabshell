@@ -383,6 +383,25 @@ fn only_granted_programs_can_run() {
     ));
 }
 
+/// A readable path isn't a runnable one.
+///
+/// `read` grants reading, `exec` running, so a script can't run a program
+/// just because it can read it — including one it wrote to `OUT_DIR` or one
+/// its own package ships, which the default grant makes readable.
+#[test]
+fn reading_a_program_does_not_run_it() {
+    let build = Build::new("[external]\nread = [\"/usr/bin\"]\n");
+    let path = std::env::var("PATH").unwrap();
+    let env = [("PATH", path.as_str())];
+
+    assert!(build.check(
+        "dep",
+        Origin::External,
+        &env,
+        &["readable-not-exec", "/usr/bin/true"]
+    ));
+}
+
 #[test]
 fn network_is_denied_unless_granted() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();

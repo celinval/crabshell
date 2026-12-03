@@ -4,6 +4,8 @@
 [external]
 # OUT_DIR is write-only; compile probes read back what they write.
 read = { inherit = true, value = [":out_dir"] }
+# sqlite3-parser compiles a parser generator into OUT_DIR and runs it.
+exec = { inherit = true, value = [":out_dir"] }
 # `cc` is for the two generators that build their tool from vendored C.
 grants = ["rustc", "cc"]
 # The default grant already covers TARGET, HOST, CARGO_CFG_* and

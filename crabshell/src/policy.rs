@@ -112,6 +112,23 @@ pub fn implicit_runtime(host: &str) -> Vec<&'static str> {
 
 /// Paths every build script on `host` can read implicitly.
 ///
+/// The dynamic loader, which needs execute rather than read.
+///
+/// The kernel runs it to start a dynamically linked build script, so without
+/// it `exec` fails outright. The libraries it then loads need only read: an
+/// executable mapping of a readable file isn't an `execve`, which is what
+/// Landlock's execute right governs.
+pub fn implicit_exec() -> Vec<&'static str> {
+    // Not keyed on Cargo's `HOST`, which names the triple a build targets:
+    // the loader is the one on the machine crabshell runs on, and a tool
+    // confining a command of its own (the test jail) has no `HOST` at all.
+    match std::env::consts::ARCH {
+        "x86_64" => vec!["/lib64/ld-linux-x86-64.so.2"],
+        "aarch64" => vec!["/lib/ld-linux-aarch64.so.1"],
+        _ => Vec::new(),
+    }
+}
+
 /// The [`implicit_runtime`] libraries plus [`IMPLICIT_READ_WRITE`].
 pub fn implicit_read(host: &str) -> Vec<&'static str> {
     let mut paths = implicit_runtime(host);

@@ -16,7 +16,7 @@ requests = ["git"]
 # it generated.
 [package.with-built]
 read = [":manifest_dir/../Cargo.lock", ":out_dir"]
-requests = ["rustc"]
+requests = ["rustc", "rustdoc"]
 env = [
     "CARGO_MANIFEST_DIR", "CARGO_PKG_*", "TARGET", "HOST", "PROFILE", "OPT_LEVEL", "DEBUG",
     "NUM_JOBS", "CARGO_CFG_FEATURE", "CARGO_CFG_TARGET_*", "CARGO_FEATURE_*", "RUSTDOC",

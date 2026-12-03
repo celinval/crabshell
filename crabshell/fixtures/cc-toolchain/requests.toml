@@ -1,3 +1,7 @@
+# A vendored build runs the scripts in its own tree (`configure`, libtool)
+# and the copies it makes in OUT_DIR, so those are in `exec` as well as
+# `read`: reading a script doesn't run it.
+#
 # What each crate's build script would request, precisely, from the vendor's
 # point of view: only what its own code uses, with no knowledge of the host.
 # Test-only: crabshell reads it through CRABSHELL_REQUESTS (feature
@@ -135,6 +139,7 @@ requests = ["cc", "pkg-config"]
 # Copies the vendored libffi into OUT_DIR with `cp`, whose `--help` output it
 # reads for a flag, then configures and builds it there with `make install`.
 read = [":manifest_dir/libffi", ":out_dir"]
+exec = [":manifest_dir/libffi", ":out_dir"]
 requests = ["cc", "autotools"]
 env = ["CARGO_CFG_TARGET_ARCH", "CARGO_CFG_TARGET_ENV", "CARGO_FEATURE_SYSTEM", "CFLAGS", "HOST", "TARGET"]
 
@@ -196,6 +201,7 @@ env = ["TARGET"]
 # Configures and builds the vendored LAME through the autotools crate, which
 # also looks up the C++ compiler.
 read = [":manifest_dir/lame-3.100", ":out_dir"]
+exec = [":manifest_dir/lame-3.100", ":out_dir"]
 requests = ["cc", "cxx", "autotools"]
 env = ["DOCS_RS", "HOST", "MP3LAME_SYS_OVERRIDE_HOST", "TARGET"]
 
@@ -217,6 +223,7 @@ env = ["RUSTC_BOOTSTRAP", "RUSTC_STAGE", "TARGET"]
 [package.protobuf-src]
 # Configures and builds the vendored protobuf with CMake.
 read = [":manifest_dir/protobuf", ":out_dir"]
+exec = [":manifest_dir/protobuf", ":out_dir"]
 requests = ["cc", "cxx", "cmake"]
 env = ["OPT_LEVEL"]
 
@@ -314,6 +321,7 @@ env = ["TARGET"]
 [package.tikv-jemalloc-sys]
 # Copies the vendored jemalloc to OUT_DIR, then configures and builds it.
 read = [":manifest_dir/jemalloc", ":manifest_dir/configure", ":out_dir"]
+exec = [":manifest_dir/jemalloc", ":manifest_dir/configure", ":out_dir"]
 requests = ["cc", "autotools"]
 env = [
     "CARGO_FEATURE_*", "CARGO_PKG_VERSION", "CI", "HOST", "JEMALLOC_OVERRIDE",

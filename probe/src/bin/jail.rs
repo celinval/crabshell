@@ -3,7 +3,8 @@
 //! Run as:
 //!
 //! ```text
-//! jail [--read PATH]... [--write PATH]... [--list PATH]... [--network] -- PROGRAM [ARGS]...
+//! jail [--read PATH]... [--write PATH]... [--exec PATH]... [--list PATH]...
+//!      [--network] -- PROGRAM [ARGS]...
 //! ```
 //!
 //! It applies crabshell's runner confinement to `PROGRAM`, so builds of
@@ -11,11 +12,11 @@
 //! crabshell's build-script runner never sees. `PROGRAM` keeps the whole
 //! environment it was started with; callers curate it.
 //!
-//! `PATH` entries take the same syntax as policy paths, e.g. `/lib*`. Read
-//! access also allows execution, and `--write` is write-only, so a path that
-//! needs both is passed to both. `--list` only allows listing directories,
-//! which a nested crabshell needs to expand globs. Nothing else is granted: no
-//! floor, and no network unless `--network` is given.
+//! `PATH` entries take the same syntax as policy paths, e.g. `/lib*`. Each
+//! flag grants one right, so a path needing several is passed to several:
+//! `--read` reads, `--write` writes, `--exec` runs, and `--list` only lists
+//! directories, which a nested crabshell needs to expand globs. Nothing else
+//! is granted: no floor, and no network unless `--network` is given.
 
 use std::process::ExitCode;
 
@@ -48,6 +49,7 @@ fn parse(
         match args.next().as_deref() {
             Some("--read") => permissions.read.push(value(&mut args, "--read")?),
             Some("--write") => permissions.write.push(value(&mut args, "--write")?),
+            Some("--exec") => permissions.exec.push(value(&mut args, "--exec")?),
             Some("--list") => permissions.list.push(value(&mut args, "--list")?),
             Some("--network") => permissions.network = true,
             Some("--") => break,

@@ -15,6 +15,10 @@
 
 # Running `$RUSTC`, as compile probes and version checks do.
 [grant.rustc]
+# `:sysroot` is derived from where `RUSTC` points, so this is that binary.
+# Linking a probe runs the linker shims the toolchain ships, which rustc
+# names with `-B<sysroot>/lib/rustlib/<triple>/bin/gcc-ld`.
+exec = [":sysroot/bin/rustc", ":sysroot/lib/rustlib/*/bin"]
 read = [
     ":sysroot",
     # rustc's system libraries beyond implicit access (from `readelf -d`),
@@ -30,7 +34,11 @@ env = ["RUSTC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER", "RUSTC_LINKER", "CAR
 # Compiling and linking C through the cc crate. Linking searches the system
 # library dirs, so those are readable as a whole.
 [grant.cc]
-exec = ["cc", "as", "ld", "ar"]
+exec = [
+    "cc", "as", "ld", "ar",
+    # gcc runs cc1 and collect2 from its own libexec dir.
+    ":cc_libexec_dirs",
+]
 read = [
     ":include_dirs",
     # gcc finds cc1 and collect2 under its own libexec dir.

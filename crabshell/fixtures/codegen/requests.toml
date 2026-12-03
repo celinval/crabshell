@@ -120,6 +120,7 @@ env = ["CARGO_FEATURE_*", "LALRPOP_LANE_TABLE"]
 # doesn't exist when the sandbox is set up.
 [package.sqlite3-parser]
 read = [":manifest_dir/third_party", ":manifest_dir/src/parser/parse.y", ":out_dir"]
+exec = [":out_dir"]
 requests = ["cc"]
 env = ["HOST"]
 

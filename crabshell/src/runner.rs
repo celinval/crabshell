@@ -7,8 +7,9 @@
 //! - **Filesystem and exec** through Landlock: only granted paths are
 //!   accessible, plus implicit access (see [`crate::policy::implicit_read`]
 //!   and [`crate::policy::IMPLICIT_READ_WRITE`]) and a write-only `OUT_DIR`
-//!   and private `TMPDIR`. `write` grants no read access; a path that needs
-//!   both is listed in both.
+//!   and private `TMPDIR`. Each field grants one right: `write` grants no
+//!   read, and `read` no execute, so a path needing two is listed twice.
+//!   Only `exec` and the loader can be executed.
 //! - **Network**, unless granted, through a seccomp filter denying IP
 //!   sockets, with Landlock's TCP rules as a second layer.
 //! - **Privilege escalation** through `no_new_privs`, so a setuid binary or
@@ -106,6 +107,7 @@ impl Grants {
             read.extend(expand(entry)?);
         }
         let mut exec = vec![program.to_path_buf()];
+        exec.extend(crate::policy::implicit_exec().iter().map(PathBuf::from));
         for entry in &permissions.exec {
             exec.push(which(entry)?);
         }
@@ -190,7 +192,15 @@ fn confine(grants: &Grants, network: bool) -> io::Result<()> {
     }
     let status = ruleset
         .create()
-        .and_then(|r| r.add_rules(path_beneath_rules(&grants.read, AccessFs::from_read(abi))))
+        // `from_read` includes `Execute`, which `exec` is for: a readable
+        // path isn't a runnable one, so a script can't run what it writes to
+        // `OUT_DIR` or what its own package ships without asking.
+        .and_then(|r| {
+            r.add_rules(path_beneath_rules(
+                &grants.read,
+                AccessFs::from_read(abi) & !AccessFs::Execute,
+            ))
+        })
         .and_then(|r| {
             r.add_rules(path_beneath_rules(
                 &grants.exec,

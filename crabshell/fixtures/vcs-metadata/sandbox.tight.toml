@@ -6,7 +6,7 @@ include = ["grants.toml"]
 [local]
 # OUT_DIR is write-only; the scripts read back what they generate.
 read = { inherit = true, value = [":out_dir", ":manifest_dir/../Cargo.lock"] }
-grants = ["git", "git-repo", "sh", "grep", "awk", "rustc"]
+grants = ["git", "git-repo", "sh", "grep", "awk", "rustc", "rustdoc"]
 # The default grant already covers TARGET, HOST, CARGO_CFG_* and
 # CARGO_FEATURE_*, so only the rest is added.
 env = { inherit = true, value = [

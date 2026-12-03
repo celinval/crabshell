@@ -526,6 +526,19 @@ fn jail(fixture: &Fixture, target_dir: &Path) -> Command {
         scratch.cargo_home(),
         scratch.home(),
         fixture.dir(),
+        crabshell.clone(),
+    ];
+    // Cargo runs the toolchain, the host's tools, crabshell itself and the
+    // build scripts it compiles into the target dir. `--read` doesn't imply
+    // execution, so each of those is granted both.
+    let exec = [
+        PathBuf::from("/usr"),
+        PathBuf::from("/lib*"),
+        toolchain.root().to_path_buf(),
+        target_dir.to_path_buf(),
+        // A crate's own sources hold programs a build runs: a vendored
+        // `configure`, or the protoc protoc-bin-vendored ships.
+        scratch.cargo_home(),
         crabshell,
     ];
     // git fails when the system config exists but is unreadable.
@@ -549,6 +562,9 @@ fn jail(fixture: &Fixture, target_dir: &Path) -> Command {
     // `--write` is write-only: cargo also reads back what it writes.
     for path in write {
         cmd.arg("--read").arg(&path).arg("--write").arg(path);
+    }
+    for path in exec {
+        cmd.arg("--exec").arg(path);
     }
     cmd.arg("--").arg(&toolchain.cargo);
     cmd

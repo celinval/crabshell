@@ -1,7 +1,7 @@
 #:schema ../../schema/sandbox.schema.json
 # A loose consumer policy: the category's grant and any environment variable.
 [external]
-# OUT_DIR is write-only; compile probes read back what they write.
+# Compile probes read back what they write.
 read = { inherit = true, value = [":out_dir"] }
 # sqlite3-parser compiles a parser generator into OUT_DIR and runs it.
 exec = { inherit = true, value = [":out_dir"] }

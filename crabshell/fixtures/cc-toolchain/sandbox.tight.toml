@@ -4,8 +4,7 @@
 include = ["grants.toml"]
 
 [external]
-# OUT_DIR is write-only; compilers, CMake and configure scripts read back what
-# they write.
+# Compile probes and CMake read back what they write.
 read = { inherit = true, value = [":out_dir"] }
 # A vendored build runs its own configure scripts and the copies it makes.
 exec = { inherit = true, value = [":manifest_dir", ":out_dir"] }

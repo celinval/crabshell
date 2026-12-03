@@ -48,12 +48,14 @@ back to no confinement.
 The prototype's Linux backend uses Landlock. crabshell restricts its own
 process and then execs the build script, which inherits the restriction:
 
-- Each field grants one right, so a path needing several is listed several
-  times: `read` reads files and lists directories, `write` writes, and `exec`
-  runs — and also reads a file, since an interpreter has to read the script it
-  runs. The dynamic loader is granted `exec` implicitly, because the kernel
-  runs it to start a dynamically linked script. A library needs no `exec`: an
-  executable mapping of a readable file isn't an `execve`.
+- `read` reads files and lists directories, `write` writes, and `exec` grants
+  what `read` does and execution on top: running a program means reading it,
+  and running what's in a tree means listing it. So a path in `exec` needs no
+  `read` entry, while `read` alone never runs anything. A path needing read
+  and write is listed in both. The dynamic loader is granted `exec`
+  implicitly, because the kernel runs it to start a dynamically linked script;
+  a library needs none, since an executable mapping of a readable file isn't
+  an `execve`.
 - Unless network is granted, a seccomp filter denies creating IPv4, IPv6 and
   raw packet sockets, so there's no TCP, UDP or DNS; Landlock alone only
   covers TCP. Unlike a network namespace, seccomp needs no user namespace,

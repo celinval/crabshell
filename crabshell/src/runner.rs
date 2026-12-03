@@ -7,9 +7,9 @@
 //! - **Filesystem and exec** through Landlock: only granted paths are
 //!   accessible, plus implicit access (see [`crate::policy::implicit_read`]
 //!   and [`crate::policy::IMPLICIT_READ_WRITE`]) and a write-only `OUT_DIR`
-//!   and private `TMPDIR`. Each field grants one right: `write` grants no
-//!   read, and `read` no execute, so a path needing two is listed twice.
-//!   Only `exec` and the loader can be executed.
+//!   and private `TMPDIR`. `write` grants no read, and `read` no execute;
+//!   `exec` grants what `read` does and execution, so only it and the loader
+//!   can run anything.
 //! - **Network**, unless granted, through a seccomp filter denying IP
 //!   sockets, with Landlock's TCP rules as a second layer.
 //! - **Privilege escalation** through `no_new_privs`, so a setuid binary or
@@ -201,10 +201,13 @@ fn confine(grants: &Grants, network: bool) -> io::Result<()> {
                 AccessFs::from_read(abi) & !AccessFs::Execute,
             ))
         })
+        // What `read` grants, plus execution: running a program means reading
+        // it, and running what's in a tree means listing it. For a file
+        // Landlock drops the directory rights, so this is exec plus read.
         .and_then(|r| {
             r.add_rules(path_beneath_rules(
                 &grants.exec,
-                AccessFs::Execute | AccessFs::ReadFile,
+                AccessFs::from_read(abi) | AccessFs::Execute,
             ))
         })
         .and_then(|r| r.add_rules(path_beneath_rules(&grants.write, AccessFs::from_write(abi))))

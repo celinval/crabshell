@@ -119,7 +119,7 @@ env = ["CARGO_FEATURE_*", "LALRPOP_LANE_TABLE"]
 # readable rather than a `exec` entry: nothing can resolve a program that
 # doesn't exist when the sandbox is set up.
 [package.sqlite3-parser]
-read = [":manifest_dir/third_party", ":manifest_dir/src/parser/parse.y", ":out_dir"]
+read = [":manifest_dir/third_party", ":manifest_dir/src/parser/parse.y"]
 exec = [":out_dir"]
 requests = ["cc"]
 env = ["HOST"]

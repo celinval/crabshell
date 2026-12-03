@@ -1,9 +1,7 @@
 # A vendored build runs the scripts in its own tree (`configure`, libtool)
 # and the copies it makes in OUT_DIR, so those trees are in `exec`: reading a
-# script doesn't run it. They stay in `read` too, because `exec` grants
-# reading a file but not listing a directory, and these builds list their
-# sources (libffi-sys copies its tree with `cp -R`). A single file in `exec`
-# needs no `read` entry.
+# script doesn't run it. `exec` grants what `read` does as well, so a path in
+# `exec` needs no `read` entry.
 #
 # What each crate's build script would request, precisely, from the vendor's
 # point of view: only what its own code uses, with no knowledge of the host.
@@ -141,7 +139,6 @@ requests = ["cc", "pkg-config"]
 [package.libffi-sys]
 # Copies the vendored libffi into OUT_DIR with `cp`, whose `--help` output it
 # reads for a flag, then configures and builds it there with `make install`.
-read = [":manifest_dir/libffi", ":out_dir"]
 exec = [":manifest_dir/libffi", ":out_dir"]
 requests = ["cc", "autotools"]
 env = ["CARGO_CFG_TARGET_ARCH", "CARGO_CFG_TARGET_ENV", "CARGO_FEATURE_SYSTEM", "CFLAGS", "HOST", "TARGET"]
@@ -203,7 +200,6 @@ env = ["TARGET"]
 [package.mp3lame-sys]
 # Configures and builds the vendored LAME through the autotools crate, which
 # also looks up the C++ compiler.
-read = [":manifest_dir/lame-3.100", ":out_dir"]
 exec = [":manifest_dir/lame-3.100", ":out_dir"]
 requests = ["cc", "cxx", "autotools"]
 env = ["DOCS_RS", "HOST", "MP3LAME_SYS_OVERRIDE_HOST", "TARGET"]
@@ -225,7 +221,7 @@ env = ["RUSTC_BOOTSTRAP", "RUSTC_STAGE", "TARGET"]
 
 [package.protobuf-src]
 # Configures and builds the vendored protobuf with CMake.
-read = [":manifest_dir/protobuf", ":out_dir"]
+read = [":out_dir"]
 exec = [":manifest_dir/protobuf"]
 requests = ["cc", "cxx", "cmake"]
 env = ["OPT_LEVEL"]
@@ -323,7 +319,6 @@ env = ["TARGET"]
 
 [package.tikv-jemalloc-sys]
 # Copies the vendored jemalloc to OUT_DIR, then configures and builds it.
-read = [":manifest_dir/jemalloc", ":out_dir"]
 exec = [":manifest_dir/jemalloc", ":manifest_dir/configure", ":out_dir"]
 requests = ["cc", "autotools"]
 env = [
